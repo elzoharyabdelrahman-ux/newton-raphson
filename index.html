@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Newton-Raphson Method — Interactive Numerical Solver</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge">NR</div>
+        <div>
+          <h1 data-i18n="title">The Newton-Raphson Method</h1>
+          <p class="subtitle" data-i18n="subtitle">Interactive Root-Finding Visualizer &amp; Step-by-Step Iteration Solver</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="langToggle" class="btn btn-ghost" type="button" title="Switch Language">العربية</button>
+      </div>
+    </header>
+
+    <!-- Formula Reference Banner (Matches Slide) -->
+    <section class="formula-strip" aria-label="Mathematical Formulas">
+      <div class="formula-card">
+        <span class="formula-label" data-i18n="iterFormulaLabel">The formula of the iteration:</span>
+        <div class="math-box">
+          <span class="math-expr">
+            <i>x</i><sub><i>i</i>+1</sub> = <i>x</i><sub><i>i</i></sub> &minus;
+            <span class="frac">
+              <span class="frac-num"><i>f</i>(<i>x</i><sub><i>i</i></sub>)</span>
+              <span class="frac-den"><i>f</i>&prime;(<i>x</i><sub><i>i</i></sub>)</span>
+            </span>
+            ,&nbsp;&nbsp;<i>i</i> = 0, 1, 2, &hellip;
+          </span>
+        </div>
+      </div>
+
+      <div class="formula-card">
+        <span class="formula-label" data-i18n="convCondLabel">The condition of convergence:</span>
+        <div class="math-box">
+          <span class="math-expr">
+            <span class="abs-bars">|</span>
+            <span class="frac">
+              <span class="frac-num"><i>f</i>(<i>x</i>)&thinsp;<i>f</i>&Prime;(<i>x</i>)</span>
+              <span class="frac-den">[<i>f</i>&prime;(<i>x</i>)]<sup>2</sup></span>
+            </span>
+            <span class="abs-bars">|</span> &lt; 1
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <!-- Left Controls Panel -->
+      <aside class="panel controls-panel">
+        <h2 class="panel-title" data-i18n="inputsTitle">Parameters &amp; Function</h2>
+
+        <div class="presets-wrap">
+          <span class="field-label" data-i18n="presetsLabel">Quick Examples:</span>
+          <div class="presets-grid" id="presetsGrid">
+            <button type="button" class="preset-btn active" data-fn="x^2 - 4" data-x0="5">x&sup2; &minus; 4</button>
+            <button type="button" class="preset-btn" data-fn="x^3 - x - 2" data-x0="3">x&sup3; &minus; x &minus; 2</button>
+            <button type="button" class="preset-btn" data-fn="cos(x) - x" data-x0="2">cos(x) &minus; x</button>
+            <button type="button" class="preset-btn" data-fn="e^x - 3*x" data-x0="2">e^x &minus; 3x</button>
+            <button type="button" class="preset-btn" data-fn="x^3 - 6*x^2 + 11*x - 6" data-x0="4">x&sup3;&minus;6x&sup2;+11x&minus;6</button>
+          </div>
+        </div>
+
+        <form id="solverForm" novalidate>
+          <div class="field">
+            <label for="fnInput" class="field-label">
+              <span data-i18n="fnLabel">Function f(x) = 0</span>
+            </label>
+            <input id="fnInput" type="text" value="x^2 - 4" autocomplete="off" spellcheck="false" placeholder="e.g. x^3 - x - 2">
+            <small class="hint" data-i18n="fnHint">Supports +, -, *, /, ^, sin, cos, tan, exp, ln, log, sqrt, abs, pi, e</small>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="x0Input" class="field-label" data-i18n="x0Label">Initial Guess (x&#8320;)</label>
+              <input id="x0Input" type="number" step="any" value="5">
+            </div>
+            <div class="field">
+              <label for="tolInput" class="field-label" data-i18n="tolLabel">Tolerance (&epsilon;)</label>
+              <input id="tolInput" type="number" step="any" value="0.0001" min="0">
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="maxIterInput" class="field-label" data-i18n="maxIterLabel">Max Iterations</label>
+              <input id="maxIterInput" type="number" min="1" max="50" value="15">
+            </div>
+            <div class="field">
+              <label for="derivInput" class="field-label" data-i18n="derivLabel">f'(x) (Optional)</label>
+              <input id="derivInput" type="text" autocomplete="off" spellcheck="false" placeholder="Auto">
+            </div>
+          </div>
+
+          <div id="errorBanner" class="alert alert-error hidden" role="alert"></div>
+
+          <div class="action-buttons">
+            <button type="submit" class="btn btn-primary" id="solveBtn" data-i18n="solveBtn">Calculate &amp; Plot</button>
+            <button type="button" class="btn btn-secondary" id="resetBtn" data-i18n="resetBtn">Reset</button>
+          </div>
+        </form>
+
+        <!-- Convergence & Result Summary -->
+        <div class="summary-cards">
+          <div class="stat-card" id="convergenceCard">
+            <div class="stat-header">
+              <span class="stat-label" data-i18n="convAtX0">Convergence Check at x&#8320;</span>
+              <span id="convBadge" class="badge badge-ok">--</span>
+            </div>
+            <div class="stat-value" id="convValue">--</div>
+            <div class="stat-sub" id="convDesc"></div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-header">
+              <span class="stat-label" data-i18n="finalRootLabel">Estimated Root (Solution)</span>
+              <span id="iterCountBadge" class="badge badge-neutral">0 steps</span>
+            </div>
+            <div class="stat-value mono" id="finalRootValue">--</div>
+            <div class="stat-sub" id="finalFxValue"></div>
+          </div>
+        </div>
+
+        <!-- Step-by-Step Substitution Box -->
+        <div class="substitution-card" id="substitutionCard">
+          <div class="sub-header">
+            <span data-i18n="subCardTitle">Step Substitution</span>
+            <span class="step-pill" id="activeStepPill">i = 0</span>
+          </div>
+          <div id="substitutionBody" class="sub-body mono">
+            --
+          </div>
+        </div>
+      </aside>
+
+      <!-- Right Visualization + Table -->
+      <section class="visual-column">
+        <div class="panel graph-panel">
+          <div class="graph-header">
+            <div>
+              <h2 class="panel-title" data-i18n="graphTitle">Illustration of the Newton-Raphson Method</h2>
+              <p class="graph-caption" data-i18n="graphCaption">Tangents from (x&#7522;, f(x&#7522;)) intersect the x-axis at x&#7522;&#8330;&#8321; toward the solution.</p>
+            </div>
+            <div class="playback-controls">
+              <button type="button" class="btn btn-sm" id="prevStepBtn" title="Previous Step">&larr; <span data-i18n="prevBtn">Prev</span></button>
+              <button type="button" class="btn btn-sm" id="playBtn" title="Animate Steps">&#9654; <span data-i18n="playBtn">Play</span></button>
+              <button type="button" class="btn btn-sm" id="nextStepBtn" title="Next Step"><span data-i18n="nextBtn">Next</span> &rarr;</button>
+              <button type="button" class="btn btn-sm btn-ghost" id="showAllBtn" data-i18n="allBtn">Show All</button>
+            </div>
+          </div>
+
+          <div class="canvas-wrap">
+            <canvas id="graphCanvas"></canvas>
+            <div class="canvas-toolbar">
+              <button type="button" class="tool-btn" id="zoomInBtn" title="Zoom In">+</button>
+              <button type="button" class="tool-btn" id="zoomOutBtn" title="Zoom Out">&minus;</button>
+              <button type="button" class="tool-btn" id="fitViewBtn" title="Fit Iterations">Fit</button>
+            </div>
+            <div class="legend">
+              <span class="legend-item"><span class="swatch swatch-curve"></span><i>y</i> = <i>f</i>(<i>x</i>)</span>
+              <span class="legend-item"><span class="swatch swatch-tangent"></span><span data-i18n="legendTangent">Tangent (Slope f'(x&#7522;))</span></span>
+              <span class="legend-item"><span class="swatch swatch-active"></span><span data-i18n="legendActive">Active Step</span></span>
+              <span class="legend-item"><span class="swatch swatch-root"></span><span data-i18n="legendSolution">Solution</span></span>
+            </div>
+          </div>
+
+          <!-- Quick Sequence Trail x0 -> x1 -> x2 -> x3 -->
+          <div class="trail-bar" id="trailBar" aria-label="Iteration Sequence"></div>
+        </div>
+
+        <!-- Iterations Table -->
+        <div class="panel table-panel">
+          <div class="table-header">
+            <h2 class="panel-title" data-i18n="tableTitle">Iteration Steps Table</h2>
+            <span class="table-hint" data-i18n="tableHint">Click any row to inspect its tangent on the graph</span>
+          </div>
+          <div class="table-scroll">
+            <table id="stepsTable">
+              <thead>
+                <tr>
+                  <th><i>i</i></th>
+                  <th><i>x<sub>i</sub></i></th>
+                  <th><i>f</i>(<i>x<sub>i</sub></i>)</th>
+                  <th><i>f</i>&prime;(<i>x<sub>i</sub></i>)</th>
+                  <th><i>x</i><sub><i>i</i>+1</sub></th>
+                  <th>|<i>x</i><sub><i>i</i>+1</sub> &minus; <i>x<sub>i</sub></i>|</th>
+                  <th data-i18n="colConv">Conv. Ratio</th>
+                </tr>
+              </thead>
+              <tbody id="stepsTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
